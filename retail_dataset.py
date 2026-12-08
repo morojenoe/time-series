@@ -64,7 +64,9 @@ class RetailDataset:
         plt.figure(figsize=(25, 5))
         plt.plot(sales.index, sales["Quantity"])
         plt.xticks(sales.index[::5], rotation=90)
-        plt.title(f"Количество продаж по {self._agg_text(aggregation)}")
+        plt.title(
+            f"{self.selected_code} - Количество продаж по {self._agg_text(aggregation)}"
+        )
         plt.xlabel("Дата")
         plt.ylabel("Количество продаж")
         plt.show()
@@ -149,7 +151,10 @@ class RetailDataset:
     def aggregate_quantity_by(self, aggregation, min_count=0):
         select_code = self.df["StockCode"].eq(self.selected_code)
         exclude_cancellation = ~self.df["InvoiceNo"].astype(str).str.startswith("C")
-        data = self.df.loc[select_code & exclude_cancellation]
+        exclude_negative_quantity = self.df["Quantity"].ge(0)
+        data = self.df.loc[
+            select_code & exclude_cancellation & exclude_negative_quantity
+        ]
 
         # min_count=1 сохраняет NaN, если в интервале не было записей
         return (
@@ -311,3 +316,21 @@ class RetailDataset:
             test = data.iloc[split_point : split_point + horizon]
 
             yield train, test
+
+    def train_validation_test_split(self, aggregation="D", horizon=14, step=1):
+        data = self.aggregate_quantity_by(aggregation)
+
+        # Для каждого окна нужны полные validation и test
+        initial_train_size = len(data) // 2
+        last_split_point = len(data) - 2 * horizon
+
+        for split_point in range(
+            initial_train_size,
+            last_split_point + 1,
+            step,
+        ):
+            train = data.iloc[:split_point]
+            validation = data.iloc[split_point : split_point + horizon]
+            test = data.iloc[split_point + horizon : split_point + 2 * horizon]
+
+            yield train, validation, test

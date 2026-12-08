@@ -5,3 +5,5 @@ statsmodels==0.15.0
 scikit-learn==1.9.1
 sentence-transformers==6.3.0
 hdbscan==0.8.44
+numpy==2.5.5
+torch==2.15.0
